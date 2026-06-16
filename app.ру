@@ -1,0 +1,67 @@
+import streamlit as st
+from reportlab.lib.pagesizes import letter
+from reportlab.pdfgen import canvas
+import io
+
+st.set_page_config(page_title="Генератор Накладных", page_icon="📝", layout="centered")
+
+st.title("📝 Генератор Накладных")
+st.write("Заполните форму ниже для автоматического создания PDF")
+
+doc_number = st.text_input("Номер накладной", value="001")
+seller = st.text_input("Продавец (Организация)", value='ООО "Продавец"')
+buyer = st.text_input("Покупатель (Организация/Физ.лицо)", value='ООО "Покупатель"')
+
+st.subheader("📦 Список товаров / услуг")
+item_name = st.text_input("Наименование товара", value="Строительные материалы")
+
+col1, col2 = st.columns(2)
+with col1:
+    qty = st.number_input("Количество (шт/ед)", min_value=1, value=1, step=1)
+with col2:
+    price = st.number_input("Цена за единицу (руб)", min_value=0.0, value=500.0, step=10.0)
+
+total_sum = qty * price
+st.subheader(f"Итого к оплате: {total_sum:,.2f} руб.")
+
+if st.button("Создать документ PDF", type="primary"):
+    buffer = io.BytesIO()
+    c = canvas.Canvas(buffer, pagesize=letter)
+    width, height = letter
+    
+    c.setFont("Helvetica-Bold", 16)
+    c.drawString(50, height - 50, f"INVOICE No. {doc_number}")
+    c.setLineWidth(1)
+    c.line(50, height - 60, width - 50, height - 60)
+    
+    c.setFont("Helvetica", 12)
+    c.drawString(50, height - 90, f"Seller: {seller}")
+    c.drawString(50, height - 110, f"Buyer: {buyer}")
+    c.line(50, height - 125, width - 50, height - 125)
+    
+    c.drawString(50, height - 150, "Description")
+    c.drawString(300, height - 150, "Qty")
+    c.drawString(380, height - 150, "Price")
+    c.drawString(480, height - 150, "Total")
+    c.line(50, height - 160, width - 50, height - 160)
+    
+    c.drawString(50, height - 180, item_name)
+    c.drawString(300, height - 180, str(qty))
+    c.drawString(380, height - 180, f"{price:.2f}")
+    c.drawString(480, height - 180, f"{total_sum:.2f}")
+    c.line(50, height - 195, width - 50, height - 195)
+    
+    c.setFont("Helvetica-Bold", 12)
+    c.drawString(380, height - 220, "TOTAL:")
+    c.drawString(480, height - 220, f"{total_sum:.2f} RUB")
+    
+    c.save()
+    buffer.seek(0)
+    
+    st.download_button(
+        label="📥 Скачать накладную в PDF",
+        data=buffer,
+        file_name=f"Invoice_{doc_number}.pdf",
+        mime="application/pdf"
+    )
+    st.success("Файл успешно сгенерирован! Нажмите на кнопку скачивания выше.")
